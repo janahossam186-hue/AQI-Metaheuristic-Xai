@@ -2,7 +2,7 @@
 
 Course project for **Selected Topics in AI**. It combines machine learning, metaheuristic hyperparameter tuning (from our earlier Computational Intelligence project), explainable AI and MLOps.
 
-**Team:** Jana · _[Team member 2]_ · _[Team member 3]_
+**Team:**  · Jana Hossam · Jana Elmetwalli
 
 ## Overview
 
