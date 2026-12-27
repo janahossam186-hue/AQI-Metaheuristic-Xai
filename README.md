@@ -2,7 +2,7 @@
 
 Course project for **Selected Topics in AI**. It combines machine learning, metaheuristic hyperparameter tuning (from our earlier Computational Intelligence project), explainable AI and MLOps.
 
-**Team:**  · Jana Hossam · Jana Elmetwalli
+**Team:** Jana · _[Team member 2]_ · _[Team member 3]_
 
 ## Overview
 
@@ -13,9 +13,9 @@ We predict the Indian CPCB air-quality category (`AQI_Bucket`, 6 classes: Good, 
 | **A. Same-day** | Classify today's AQI category from today's pollutants | Stratified 60 / 20 / 20 |
 | **B. Next-day** | Forecast tomorrow's AQI category from today's pollutants and today's AQI | Chronological 60 / 20 / 20 (no look-ahead) |
 
-- **Models:** ANN (Keras / TensorFlow), SVM, XGBoost, LightGBM
+- **Models:** ANN (Keras / TensorFlow), SVM, XGBoost, LightGBM, CatBoost, and a soft-voting ensemble (`ENS_soft`) that averages the class probabilities of the best XGBoost, LightGBM and CatBoost model per task, with no refitting
 - **Hyperparameter tuning:** PSO, ACO, GWO and the hybrids ACO-PSO and PSO-GWO, each warm-started from the default configuration
-- **Selection:** validation macro ROC-AUC (one-vs-rest), then balanced accuracy. No cross-validation (course rule); the test set is used once, for the selected models.
+- **Selection:** validation macro ROC-AUC (one-vs-rest), then balanced accuracy, over all 65 configurations. No cross-validation (course rule); the test set is used once, for the selected models.
 - **Explainability:** SHAP (global and per class) and LIME (local), with a SHAP-LIME agreement check
 - **MLOps:** every run tracked in MLflow; champions registered in the MLflow Model Registry with aliases
 
@@ -35,10 +35,16 @@ The dataset is not included in this repository. Cell 1 downloads it from Kaggle 
 
 | Task | Champion | Macro ROC-AUC | Balanced accuracy | Accuracy |
 |---|---|---|---|---|
-| A. Same-day | **LightGBM + PSO** | 0.9692 | 0.7627 | 0.8078 |
-| B. Next-day | **XGBoost + ACO-PSO** | 0.9630 | 0.7503 | 0.7980 |
+| A. Same-day | **ENS_soft** (champion) | **0.9709** | **0.7648** | **0.8115** |
+| A. Same-day | LightGBM + PSO (previous champion) | 0.9692 | 0.7627 | 0.8078 |
+| B. Next-day | **ENS_soft** (champion) | **0.9639** | 0.7466 | 0.7967 |
+| B. Next-day | XGBoost + ACO-PSO (previous champion) | 0.9630 | **0.7503** | **0.7980** |
+| B. Next-day | Persistence baseline (tomorrow = today) | – | 0.6911 | 0.7661 |
 
-For Task B the persistence baseline reaches a test balanced accuracy of 0.691, so the champion improves on it by about 6 points.
+- **Task A:** the ensemble beats the previous champion on every test metric, by small margins.
+- **Task B:** the ensemble and XGBoost + ACO-PSO are effectively tied. The ensemble was selected only through the validation-AUC rule, and no significance test was run. Both are about 5.5 points of balanced accuracy above persistence.
+- The metaheuristic optimisers change validation AUC by only about 0.001 over the default configurations. Most remaining errors are between neighbouring categories.
+- **SHAP top features:** Task A PM2.5, PM10, CO, O3. Task B AQI_today, PM2.5, PM10, CO.
 
 **Additional experiments (negative results, reported in the paper):**
 1. **Class imbalance** (none / class weights / SMOTE): balancing raises balanced accuracy but not ROC-AUC or macro F1; it acts as a decision-threshold shift. The main pipeline uses no resampling.
@@ -71,16 +77,18 @@ For Task B the persistence baseline reaches a test balanced accuracy of 0.691, s
    | Setup, EDA, splits, helpers | 1, 2, 3, 4 |
    | Baselines | 5 v2 |
    | Optimisers (PSO, ACO, GWO, ACO-PSO, PSO-GWO) | 6 v3 |
-   | Tuning runs | 7b, 8b, 9b, 9c |
-   | Model selection and test evaluation | 10b |
+   | Tuning runs (SVM, XGBoost, ANN, LightGBM) | 7b, 8b, 9b, 9c |
+   | CatBoost tuning | 9d |
+   | Soft-voting ensemble | 9e |
+   | Model selection and test evaluation | 10b v2 |
    | Model Registry | 11b |
-   | SHAP, LIME | 12, 13 |
-   | Conclusions | 14b |
+   | SHAP (ensemble-aware), LIME | 12b, 13 |
+   | Conclusions | 14c |
    | Additional experiments | 15a, 15 to 21 |
 
-   > Do **not** rerun the superseded Cells 6, 7 and 10. They are kept for the record only.
+   > Do **not** rerun the superseded Cells 6, 7, 10 and 10b (v1). They are kept for the record only.
 
-   Tuning runs that already exist in MLflow are skipped, so the notebook can be resumed after a Colab restart.
+   Runs that already exist in MLflow are skipped, so the notebook can be resumed after a Colab restart: run 1 to 4, 5 v2 and 6 v3, then continue from the cell you need (for example 9d, 9e, 10b v2, 11b, 12b, 13).
 
 **Running locally:** install the packages with `pip install -r requirements.txt` and replace the Google Drive cell with a local path.
 
@@ -92,9 +100,12 @@ All runs are logged to the experiment **`air-quality-aqi-bucket`**, with the tra
 
 | Registered model | Alias | Model |
 |---|---|---|
-| `aqi-bucket-same-day` | `@champion` | v2, LightGBM + PSO |
-| `aqi-bucket-same-day` | `@previous_champion` | v1, XGBoost + PSO |
-| `aqi-bucket-next-day` | `@champion` | XGBoost + ACO-PSO |
+| `aqi-bucket-same-day` | `@champion` | v3, ENS_soft |
+| `aqi-bucket-same-day` | `@previous_champion` | v2, LightGBM + PSO |
+| `aqi-bucket-next-day` | `@champion` | v2, ENS_soft |
+| `aqi-bucket-next-day` | `@previous_champion` | v1, XGBoost + ACO-PSO |
+
+Version 1 of `aqi-bucket-same-day` (XGBoost + PSO) is kept with no alias. The ensemble is logged as one complete pipeline (preprocessing plus the three members), so `catboost`, `xgboost` and `lightgbm` must be installed to load it.
 
 Load a champion:
 
@@ -117,7 +128,7 @@ Runs, parameters, metrics and the Model Registry are all visible from `mlflow.db
 
 ## Requirements
 
-Python 3.10+ with: `numpy`, `pandas`, `scikit-learn`, `scipy`, `tensorflow`, `xgboost`, `lightgbm`, `imbalanced-learn`, `shap`, `lime`, `mlflow`, `matplotlib`, `seaborn`, `kagglehub`. See `requirements.txt`.
+Python 3.10+ with: `numpy`, `pandas`, `scikit-learn`, `scipy`, `tensorflow`, `xgboost`, `lightgbm`, `catboost`, `imbalanced-learn`, `shap`, `lime`, `mlflow`, `matplotlib`, `seaborn`, `kagglehub`. See `requirements.txt`.
 
 ## Citation
 
