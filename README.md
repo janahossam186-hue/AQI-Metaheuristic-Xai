@@ -56,19 +56,17 @@ The dataset is not included in this repository. Cell 1 downloads it from Kaggle 
 .
 ├── README.md
 ├── requirements.txt
-├── STAI_air_quality.ipynb        # main notebook, with outputs
-├── figures/                      # EDA, confusion matrices, SHAP and LIME plots, pipeline diagram
-├── results/                      # CSV exports (model comparison, SHAP importance, extra experiments)
-├── mlflow/
-│   ├── screenshots/              # MLflow UI: experiment runs, metric comparison, Model Registry
-│   ├── mlflow_runs.csv           # export of all runs (params + metrics)
-│   └── mlflow.db                 # optional: MLflow tracking database
-└── paper/                        # final paper (PDF)
+├── CI_STAI_Dataset3_Experiments_FINALL.ipynb   # main notebook, with outputs
+├── figures/                                    # SHAP and LIME plots, pipeline diagram
+└── MLFlow/
+    ├── Screenshots/                            # MLflow UI: experiment runs, Model Registry
+    ├── mlflow_runs.csv                         # export of all runs (params + metrics)
+    └── mlflow.db                               # MLflow tracking database
 ```
 
 ## How to run (Google Colab)
 
-1. Open `STAI_air_quality.ipynb` in Google Colab (a GPU runtime is optional).
+1. Open `CI_STAI_Dataset3_Experiments_FINALL.ipynb` in Google Colab (a GPU runtime is optional).
 2. The notebook mounts Google Drive and uses the folder **`MyDrive/Air Quality`** for the data, the MLflow database and saved outputs. Cell 1 creates it and downloads `city_day.csv` if missing.
 3. Run the cells in this order:
 
@@ -116,7 +114,7 @@ model = mlflow.sklearn.load_model("models:/aqi-bucket-next-day@champion")
 
 **View the MLflow UI on your own computer**
 
-1. Download `mlflow.db` (and the `mlartifacts/` folder, for model files and plots) from the Drive folder.
+1. Download `mlflow.db` from the `MLFlow/` folder of this repository.
 2. In the same folder, run:
    ```bash
    pip install mlflow
@@ -124,7 +122,7 @@ model = mlflow.sklearn.load_model("models:/aqi-bucket-next-day@champion")
    ```
 3. Open http://127.0.0.1:5000
 
-Runs, parameters, metrics and the Model Registry are all visible from `mlflow.db` alone. Artifact links point to the original Colab path, so artifacts only open inside Colab or after the paths are adjusted. Screenshots of the UI are in `mlflow/screenshots/`.
+Runs, parameters, metrics and the Model Registry are all visible from `mlflow.db` alone. Artifact links point to the original Colab path, so artifacts only open inside Colab or after the paths are adjusted. Screenshots of the UI are in `MLFlow/Screenshots/`.
 
 ## Requirements
 
